@@ -3,6 +3,8 @@
 App Android nativa (Kotlin + Jetpack Compose) con base de datos en **Neon** (Postgres).
 APK de release: **~1.9 MB**. Sin Retrofit, Room, Hilt ni JDBC: HTTP nativo + `org.json`.
 
+📲 **Descargar APK:** [Tiza.apk](https://github.com/gabcastrobat/registrodocente/raw/main/apk/Tiza.apk) (Android 8.0+)
+
 ![capturas](capturas.png)
 
 ## Qué hace
@@ -31,12 +33,12 @@ El calendario (N, Día 1 y los días sin clase) es **compartido por todo el cole
 
 ## Sin PC: solo el celular
 
-1. Instala `Tiza.apk` (permite "instalar apps de origen desconocido" cuando Android lo pida).
+1. Descarga [Tiza.apk](https://github.com/gabcastrobat/registrodocente/raw/main/apk/Tiza.apk) e instálala (permite "instalar apps de origen desconocido" cuando Android lo pida).
 2. Crea un proyecto gratis en neon.tech desde el navegador → **Connect** → copia la cadena `postgresql://...`.
 3. Abre Tiza, pégala en "Conecta tu base de datos". Las tablas se crean solas.
 4. Los demás docentes instalan el mismo APK y pegan la misma cadena.
 
-La firma del APK está en `firma/` (guárdala: las actualizaciones deben firmarse con la misma llave).
+La llave de firma (`firma/`) no está en el repo porque tiene contraseña. Las actualizaciones deben firmarse con la misma llave para instalarse encima.
 
 ## Puesta en marcha con Android Studio
 

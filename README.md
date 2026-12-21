@@ -1,7 +1,7 @@
 # Tiza · registro de notas para docentes
 
 App Android nativa (Kotlin + Jetpack Compose) con base de datos en **Neon** (Postgres).
-APK de release: **~1.9 MB**. Sin Retrofit, Room, Hilt ni JDBC: HTTP nativo + `org.json`.
+APK de release: **~2.5 MB**. Sin Retrofit, Room, Hilt ni JDBC: HTTP nativo + `org.json`.
 
 📲 **Descargar APK:** [Tiza.apk](https://github.com/gabcastrobat/RegistroDocente/raw/main/apk/Tiza.apk) (Android 8.0+)
 
@@ -15,6 +15,7 @@ APK de release: **~1.9 MB**. Sin Retrofit, Room, Hilt ni JDBC: HTTP nativo + `or
 | **Sanción** | Botón naranja en el estudiante: registra una nota de **1.0** con motivo. Cuenta en el promedio y se ve marcada. |
 | **Calificar actividad** | Pones "Quiz 2" y le asignas nota a todo el curso en una pantalla. Se guarda en una sola transacción. Escribir `45` equivale a 4.5. |
 | **Agregar estudiantes en lote** | Pegas la lista (uno por línea) desde Excel o WhatsApp. |
+| **Foto de la lista** | En *Agregar estudiantes* tocas **Foto** (o **Galería**): la app lee los nombres en el celular, sin internet, quita numeración, encabezados y repetidos, y te los deja para revisar antes de guardar. |
 | **Hoy es Día X** | La pantalla de inicio muestra el día del ciclo, la clase en curso, la próxima y las de hoy. |
 | **Avisos** | Notificación X min antes de cada clase ("En 10 min: 9°A · Matemáticas") y un resumen a las 6:00 a. m. Funciona sin internet. |
 
@@ -61,6 +62,8 @@ app/src/main/java/com/tiza/app/
 ├─ data/NeonClient.kt     ← POST https://api.<región>.neon.tech/sql (SQL por HTTP)
 ├─ data/Repositorio.kt    ← todo el SQL, siempre filtrado por docente
 ├─ dominio/CicloEscolar.kt← cálculo de Día 1..N saltando días sin clase
+├─ dominio/ListaNombres.kt← de texto de una foto a nombres limpios
+├─ ocr/LectorLista.kt     ← lector de texto de Google (ML Kit) en el celular
 ├─ avisos/Avisos.kt       ← caché local + AlarmManager + notificaciones
 └─ ui/                    ← Compose: tema, patrón, pantallas, ViewModel
 db/schema.sql             ← tablas para Neon

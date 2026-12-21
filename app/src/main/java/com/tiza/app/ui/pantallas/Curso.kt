@@ -1,5 +1,10 @@
 package com.tiza.app.ui.pantallas
 
+import android.content.ActivityNotFoundException
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,9 +32,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -39,18 +47,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.tiza.app.data.Escala
 import com.tiza.app.data.Estudiante
+import com.tiza.app.ocr.LectorLista
 import com.tiza.app.ui.Pantalla
 import com.tiza.app.ui.TizaViewModel
 import com.tiza.app.ui.componentes.Avatar
 import com.tiza.app.ui.componentes.FondoPatron
 import com.tiza.app.ui.componentes.IconoAgregar
+import com.tiza.app.ui.componentes.IconoCamara
+import com.tiza.app.ui.componentes.IconoGaleria
 import com.tiza.app.ui.componentes.PildoraNota
 import com.tiza.app.ui.componentes.SelectorPeriodo
 import com.tiza.app.ui.componentes.Vacio
@@ -58,6 +71,7 @@ import com.tiza.app.ui.theme.Mango
 import com.tiza.app.ui.theme.OceanWater
 import com.tiza.app.ui.theme.SunsetOrange
 import com.tiza.app.ui.theme.fmt
+import kotlinx.coroutines.launch
 
 @Composable
 fun PantallaCurso(vm: TizaViewModel, cursoId: Int) {
@@ -119,7 +133,7 @@ fun PantallaCurso(vm: TizaViewModel, cursoId: Int) {
                 )
             }
             if (lista.isEmpty() && !vm.cargando) item {
-                Vacio("Curso sin estudiantes", "Agrégalos uno por uno o pega la lista completa del grupo.") {
+                Vacio("Curso sin estudiantes", "Agrégalos uno por uno, pega la lista del grupo o tómale una foto.") {
                     Button(onClick = { agregar = true }) { Text("Agregar estudiantes") }
                 }
             }
@@ -143,7 +157,7 @@ fun PantallaCurso(vm: TizaViewModel, cursoId: Int) {
         }
     }
 
-    if (agregar) DialogoEstudiantes(onGuardar = { vm.agregarEstudiantes(cursoId, it); agregar = false }, onCerrar = { agregar = false })
+    if (agregar) DialogoEstudiantes(lista.map { it.nombre }, onGuardar = { vm.agregarEstudiantes(cursoId, it); agregar = false }, onCerrar = { agregar = false })
     if (editar) DialogoCurso(curso, onGuardar = { g, m -> vm.guardarCurso(cursoId, g, m); editar = false }, onCerrar = { editar = false })
     if (borrar) AlertDialog(
         onDismissRequest = { borrar = false },
@@ -193,24 +207,87 @@ private fun FilaEstudiante(e: Estudiante, onClick: () -> Unit) {
 }
 
 @Composable
-private fun DialogoEstudiantes(onGuardar: (String) -> Unit, onCerrar: () -> Unit) {
+private fun DialogoEstudiantes(existentes: List<String>, onGuardar: (String) -> Unit, onCerrar: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     var texto by remember { mutableStateOf("") }
+    var leyendo by remember { mutableStateOf(false) }
+    var aviso by remember { mutableStateOf<Pair<String, Boolean>?>(null) }   // texto, ¿es problema?
     val n = texto.lines().count { it.isNotBlank() }
+
+    fun leerFoto(foto: Uri) {
+        leyendo = true
+        aviso = null
+        scope.launch {
+            try {
+                val yaEscritos = texto.lines().filter { it.isNotBlank() }
+                val r = LectorLista.leer(ctx, foto, existentes + yaEscritos)
+                texto = (yaEscritos + r.nombres).joinToString("\n")
+                val saltados = if (r.repetidos == 0) "" else if (r.repetidos == 1) " Salté 1 repetido." else " Salté ${r.repetidos} repetidos."
+                aviso = when {
+                    r.nombres.isNotEmpty() -> "Leí ${r.nombres.size} ${if (r.nombres.size == 1) "nombre" else "nombres"}.$saltados Revísalos antes de agregar." to false
+                    r.repetidos > 0 -> "Todos los nombres de la foto ya están en el curso." to true
+                    else -> "No encontré nombres. Prueba con más luz, la hoja derecha y que la lista llene la foto." to true
+                }
+            } catch (e: Exception) {
+                aviso = (e.message ?: "No se pudo leer la foto") to true
+            } finally {
+                leyendo = false
+                LectorLista.borrarFoto(ctx)
+            }
+        }
+    }
+
+    val camara = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        if (ok) leerFoto(LectorLista.destinoFoto(ctx))
+    }
+    val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) leerFoto(uri)
+    }
+
     AlertDialog(
         onDismissRequest = onCerrar,
         title = { Text("Agregar estudiantes") },
         text = {
             Column {
-                Text("Uno por línea. Puedes pegar la lista completa desde Excel o WhatsApp.",
+                Text("Uno por línea. Pega la lista desde Excel o WhatsApp, o tómale una foto.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilledTonalButton(
+                        onClick = {
+                            try { camara.launch(LectorLista.destinoFoto(ctx)) }
+                            catch (_: ActivityNotFoundException) { aviso = "No encontré una app de cámara. Usa Galería." to true }
+                        },
+                        enabled = !leyendo, modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(IconoCamara, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Foto")
+                    }
+                    FilledTonalButton(
+                        onClick = { galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                        enabled = !leyendo, modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(IconoGaleria, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Galería")
+                    }
+                }
+                if (leyendo) {
+                    Spacer(Modifier.height(12.dp))
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Text("Leyendo la lista…", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+                }
+                aviso?.let { (msg, problema) ->
+                    Spacer(Modifier.height(8.dp))
+                    Text(msg, style = MaterialTheme.typography.bodySmall,
+                        color = if (problema) SunsetOrange else MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     texto, { texto = it }, placeholder = { Text("Ana Gómez\nLuis Pérez\n…") },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 320.dp),
                 )
             }
         },
-        confirmButton = { Button(onClick = { onGuardar(texto) }, enabled = n > 0) { Text(if (n > 1) "Agregar $n" else "Agregar") } },
+        confirmButton = { Button(onClick = { onGuardar(texto) }, enabled = n > 0 && !leyendo) { Text(if (n > 1) "Agregar $n" else "Agregar") } },
         dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } },
     )
 }

@@ -71,6 +71,9 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
     implementation("androidx.core:core-ktx:1.19.1")
+    // Lector de texto (OCR) en el celular para "Foto de la lista". Va por Google Play Services:
+    // el modelo no viaja dentro del APK, así que la app sigue liviana, y la foto nunca sale del teléfono.
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.2")
 
     testImplementation("junit:junit:4.13.2")
 }

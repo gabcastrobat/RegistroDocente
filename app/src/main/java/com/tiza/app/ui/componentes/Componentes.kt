@@ -39,7 +39,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -192,3 +195,18 @@ fun Vacio(titulo: String, texto: String, modifier: Modifier = Modifier, accion: 
 }
 
 val IconoAgregar = Icons.Rounded.Add
+
+// El set "core" de íconos no trae cámara ni galería: se dibujan aquí (trazos de Material, Apache 2.0).
+val IconoCamara: ImageVector = icono(
+    "IconoCamara",
+    "M12 12m-3.2 0a3.2 3.2 0 1 1 6.4 0a3.2 3.2 0 1 1 -6.4 0" +
+        "M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z",
+)
+val IconoGaleria: ImageVector = icono(
+    "IconoGaleria",
+    "M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z",
+)
+
+private fun icono(nombre: String, trazo: String) = ImageVector.Builder(nombre, 24.dp, 24.dp, 24f, 24f)
+    .addPath(PathParser().parsePathString(trazo).toNodes(), fill = SolidColor(Color.Black))
+    .build()

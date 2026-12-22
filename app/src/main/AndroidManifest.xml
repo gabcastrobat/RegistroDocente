@@ -25,6 +25,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Descarga el lector de texto al instalar, para que la primera foto no falle. -->
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ocr" />
+
+        <!-- Donde la cámara guarda la foto de la lista (caché, se sobrescribe cada vez). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fotos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/fotos" />
+        </provider>
+
         <receiver android:name=".avisos.AvisoReceiver" android:exported="false" />
 
         <receiver android:name=".avisos.ArranqueReceiver" android:exported="false">
